@@ -1,0 +1,12 @@
+.env
+*.pem
+deploy/.aws_state
+jobs.db
+__pycache__/
+*.pyc
+venv/
+tmp/
+.pytest_cache/
+*.log
+.DS_Store
+Thumbs.db

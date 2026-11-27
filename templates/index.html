@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cloud Image Processor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-layout">
+    <header class="app-header">
+      <h1 class="app-title">Cloud Image Processor</h1>
+      <p class="app-subtitle">Upload an image, pick a tool, and download the result in seconds.</p>
+    </header>
+
+    <main class="app-main">
+      <!-- Top Grid: Upload on left, Settings on right -->
+      <div class="top-grid">
+        <!-- Upload Card -->
+        <section class="card upload-card">
+          <div id="drop" class="dropzone" tabindex="0" role="button" aria-label="Drop image file or click to browse">
+            <input id="file" type="file" accept=".jpg,.jpeg,.png,.webp,.bmp,.tiff,.tif,.gif" hidden>
+            
+            <div id="dropPrompt" class="drop-prompt">
+              <div class="upload-icon-box">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 19V5M5 12l7-7 7 7"/>
+                  <line x1="4" y1="21" x2="20" y2="21"/>
+                </svg>
+              </div>
+              <p class="drop-heading">Drag &amp; drop your image here</p>
+              <p class="drop-sub">JPG, PNG, WebP, BMP, TIFF or GIF &middot; up to 25 MB</p>
+              <button type="button" id="browse" class="btn-browse">Browse files</button>
+            </div>
+          </div>
+
+          <!-- Upload Progress / File Details Card with Thumbnail Preview -->
+          <div id="fileProgressCard" class="file-progress-card hidden">
+            <div class="file-progress-top">
+              <div class="file-thumb-box" id="thumbBox">
+                <img id="fileThumb" class="file-thumb-img hidden" alt="Thumbnail preview">
+                <div id="thumbFallback" class="file-image-icon">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <circle cx="8.5" cy="8.5" r="1.5"/>
+                    <polyline points="21 15 16 10 5 21"/>
+                  </svg>
+                </div>
+              </div>
+              <div class="file-info-text">
+                <span id="filename" class="file-title">image.png</span>
+                <span id="fileMeta" class="file-meta">2.4 MB &middot; Ready</span>
+              </div>
+              <div class="file-status-right">
+                <span id="statusPct" class="progress-pct">0%</span>
+                <button type="button" id="removeFile" class="btn-remove-file" title="Remove file" aria-label="Remove file">&times;</button>
+              </div>
+            </div>
+
+            <!-- Progress Bar -->
+            <div class="progress-bar-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="barFill" class="progress-bar-fill"></div>
+            </div>
+          </div>
+
+          <p id="message" class="alert-message hidden" role="alert"></p>
+        </section>
+
+        <!-- Output Settings Card -->
+        <section class="card settings-card">
+          <h2 class="settings-title">OUTPUT SETTINGS</h2>
+
+          <!-- Tool Selector: Segmented Pill Group (3 Tools) -->
+          <div class="setting-group">
+            <label class="setting-label">Tool</label>
+            <div id="toolPills" class="pill-group tool-pill-group">
+              <button type="button" class="opt-pill active" data-tool="convert">Convert format</button>
+              <button type="button" class="opt-pill" data-tool="compress">Compress</button>
+              <button type="button" class="opt-pill" data-tool="pdf">To PDF</button>
+            </div>
+          </div>
+
+          <!-- Tool 1: Convert format Controls -->
+          <div id="toolSectionConvert" class="tool-section">
+            <div class="setting-group">
+              <label class="setting-label" for="format">Format</label>
+              <div class="select-box-wrap">
+                <select id="format" class="format-select">
+                  <option value="jpg">JPG (JPEG)</option>
+                  <option value="png" selected>PNG (Lossless)</option>
+                  <option value="webp">WebP (Modern Web)</option>
+                  <option value="bmp">BMP (Bitmap)</option>
+                  <option value="tiff">TIFF (Tagged Image)</option>
+                  <option value="gif">GIF (Image/Animation)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 2: Compress Controls -->
+          <div id="toolSectionCompress" class="tool-section hidden">
+            <div class="setting-group">
+              <label class="setting-label">Quality preset</label>
+              <div id="qualityPills" class="pill-group quality-pill-group">
+                <button type="button" class="opt-pill" data-val="high">High quality</button>
+                <button type="button" class="opt-pill active" data-val="balanced">Balanced</button>
+                <button type="button" class="opt-pill" data-val="small">Small file</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tool 3: To PDF Controls -->
+          <div id="toolSectionPdf" class="tool-section hidden">
+            <div class="setting-group">
+              <label class="setting-label">Page size</label>
+              <div id="pagePills" class="pill-group page-pill-group">
+                <button type="button" class="opt-pill active" data-val="fit">Fit to image</button>
+                <button type="button" class="opt-pill" data-val="a4">A4 Page</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Output & Est. Size Summary Row -->
+          <div class="summary-row">
+            <div class="summary-col">
+              <span class="summary-label">Output</span>
+              <span id="summaryOutput" class="summary-val">PNG</span>
+            </div>
+            <div class="summary-col summary-right">
+              <span class="summary-label">Est. size</span>
+              <span id="summarySize" class="summary-val">--</span>
+            </div>
+          </div>
+
+          <!-- Convert Button -->
+          <button id="convert" class="btn-convert" disabled>
+            <span id="convertBtnLabel">Process image</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="5" y1="12" x2="19" y2="12"/>
+              <polyline points="12 5 19 12 12 19"/>
+            </svg>
+          </button>
+          
+          <a id="downloadBtn" class="btn-download-hero hidden" href="#" download>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Download processed image</span>
+          </a>
+
+          <p id="convertHelp" class="convert-hint">Available once an image is selected</p>
+        </section>
+      </div>
+
+      <!-- Bottom Card: Recent Jobs -->
+      <section class="card recent-jobs-card">
+        <div class="recent-jobs-header">
+          <h2 class="recent-jobs-title">Recent jobs</h2>
+          <button type="button" id="clearBtn" class="btn-clear-link">Clear</button>
+        </div>
+
+        <div class="table-responsive">
+          <table class="jobs-table">
+            <thead>
+              <tr>
+                <th>FILE</th>
+                <th>OPTIONS</th>
+                <th>STATUS</th>
+                <th>TIME</th>
+                <th class="th-action">ACTION</th>
+              </tr>
+            </thead>
+            <tbody id="historyBody">
+              <tr><td colspan="5" class="empty-state">No jobs yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
